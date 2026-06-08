@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIARKA — Sistem Arsip Surat Kampus</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F5F3EE; --surface: #FFFFFF; --surface2: #EEECE6;
+    --border: #D8D4CA; --border-strong: #B8B4AA;
+    --text: #1A1814; --text2: #5A5650; --text3: #8A8680;
+    --accent: #1A3A5C; --accent-light: #E8EFF6;
+    --accent2: #8B4513; --accent2-light: #F5EDE4;
+    --success: #2A6040; --success-light: #E8F3EE;
+    --danger: #8B2020; --danger-light: #F5E8E8;
+    --warn: #7A5010; --warn-light: #F5EDD8;
+    --radius: 6px; --radius-lg: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'IBM Plex Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; }
+
+  .header { background: var(--accent); color: white; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; height: 60px; position: sticky; top: 0; z-index: 100; border-bottom: 3px solid #0E2840; }
+  .logo { display: flex; align-items: center; gap: 14px; }
+  .logo-icon { width: 36px; height: 36px; background: rgba(255,255,255,0.15); border: 1.5px solid rgba(255,255,255,0.3); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; font-size: 16px; font-weight: 500; }
+  .logo-text { font-size: 18px; font-weight: 600; letter-spacing: 0.5px; }
+  .logo-sub { font-size: 11px; opacity: 0.6; letter-spacing: 1px; text-transform: uppercase; }
+  .header-actions { display: flex; gap: 10px; align-items: center; }
+  .btn-header { background: rgba(255,255,255,0.12); border: 1.5px solid rgba(255,255,255,0.25); color: white; padding: 7px 14px; border-radius: var(--radius); cursor: pointer; font-size: 13px; font-family: 'IBM Plex Sans', sans-serif; transition: background 0.15s; display: flex; align-items: center; gap: 6px; }
+  .btn-header:hover { background: rgba(255,255,255,0.22); }
+
+  .setup-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 200; display: flex; align-items: center; justify-content: center; }
+  .setup-box { background: var(--surface); border-radius: var(--radius-lg); border: 1.5px solid var(--border); padding: 36px; width: 520px; max-width: 95vw; max-height: 90vh; overflow-y: auto; }
+  .setup-title { font-size: 20px; font-weight: 600; margin-bottom: 6px; color: var(--accent); }
+  .setup-sub { color: var(--text2); font-size: 13px; margin-bottom: 28px; line-height: 1.6; }
+  .step-list { counter-reset: step; display: flex; flex-direction: column; gap: 16px; margin-bottom: 28px; }
+  .step-item { display: flex; gap: 14px; align-items: flex-start; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+  .step-num { width: 26px; height: 26px; flex-shrink: 0; background: var(--accent); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; }
+  .step-text { font-size: 13px; line-height: 1.6; color: var(--text); }
+  .step-text strong { color: var(--accent); font-weight: 600; }
+  .step-text a { color: var(--accent); text-decoration: underline; }
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-input { width: 100%; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: var(--radius); font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; color: var(--text); background: var(--surface); transition: border-color 0.15s; outline: none; }
+  .form-input:focus { border-color: var(--accent); }
+  .form-hint { font-size: 11px; color: var(--text3); margin-top: 5px; }
+  .btn-primary { width: 100%; padding: 12px; background: var(--accent); color: white; border: none; border-radius: var(--radius); font-size: 14px; font-weight: 500; font-family: 'IBM Plex Sans', sans-serif; cursor: pointer; transition: background 0.15s; }
+  .btn-primary:hover { background: #0E2840; }
+  .setup-skip { text-align: center; margin-top: 12px; font-size: 12px; color: var(--text3); cursor: pointer; text-decoration: underline; }
+
+  .main { display: flex; min-height: calc(100vh - 60px); }
+  .sidebar { width: 220px; flex-shrink: 0; background: var(--surface); border-right: 1.5px solid var(--border); padding: 20px 12px; display: flex; flex-direction: column; gap: 4px; }
+  .nav-label { font-size: 10px; font-weight: 600; color: var(--text3); letter-spacing: 1.5px; text-transform: uppercase; padding: 8px 10px 4px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--radius); cursor: pointer; font-size: 13px; color: var(--text2); transition: all 0.12s; border: none; background: none; width: 100%; text-align: left; }
+  .nav-item:hover { background: var(--bg); color: var(--text); }
+  .nav-item.active { background: var(--accent-light); color: var(--accent); font-weight: 500; }
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+  .badge { margin-left: auto; background: var(--accent-light); color: var(--accent); border-radius: 20px; padding: 2px 8px; font-size: 11px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; }
+
+  .content { flex: 1; padding: 28px 32px; overflow-x: hidden; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .page-title { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+  .page-sub { color: var(--text2); font-size: 13px; margin-bottom: 24px; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 28px; }
+  .stat-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); padding: 16px 18px; }
+  .stat-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .stat-value { font-size: 28px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; color: var(--accent); }
+  .stat-sub { font-size: 11px; color: var(--text3); margin-top: 3px; }
+  .stat-card.masuk .stat-value { color: var(--success); }
+  .stat-card.keluar .stat-value { color: var(--accent2); }
+  .stat-card.pending .stat-value { color: var(--warn); }
+
+  .table-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .search-box { flex: 1; min-width: 200px; display: flex; align-items: center; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 0 12px; gap: 8px; }
+  .search-box input { border: none; outline: none; background: none; font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; color: var(--text); padding: 9px 0; flex: 1; }
+  select.filter-select { padding: 9px 12px; border: 1.5px solid var(--border); border-radius: var(--radius); background: var(--surface); font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; color: var(--text); outline: none; cursor: pointer; }
+  .btn-add { display: flex; align-items: center; gap: 6px; padding: 9px 16px; background: var(--accent); color: white; border: none; border-radius: var(--radius); font-size: 13px; font-weight: 500; font-family: 'IBM Plex Sans', sans-serif; cursor: pointer; transition: background 0.15s; white-space: nowrap; }
+  .btn-add:hover { background: #0E2840; }
+
+  .table-wrap { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 700px; }
+  thead { background: var(--bg); }
+  th { padding: 11px 14px; text-align: left; font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; border-bottom: 1.5px solid var(--border); white-space: nowrap; }
+  td { padding: 12px 14px; font-size: 13px; color: var(--text); border-bottom: 1px solid var(--bg); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg); }
+  .mono { font-family: 'IBM Plex Mono', monospace; font-size: 12px; }
+  .badge-type { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .badge-masuk { background: var(--success-light); color: var(--success); }
+  .badge-keluar { background: var(--accent2-light); color: var(--accent2); }
+  .badge-internal { background: var(--accent-light); color: var(--accent); }
+  .badge-status-baru { background: var(--warn-light); color: var(--warn); }
+  .badge-status-proses { background: var(--accent-light); color: var(--accent); }
+  .badge-status-selesai { background: var(--success-light); color: var(--success); }
+  .row-actions { display: flex; gap: 6px; }
+  .btn-icon { width: 28px; height: 28px; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--text2); transition: all 0.12s; }
+  .btn-icon:hover { background: var(--danger-light); color: var(--danger); border-color: var(--danger); }
+  .btn-icon.edit:hover { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
+
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 300; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal-box { background: var(--surface); border-radius: var(--radius-lg); border: 1.5px solid var(--border); padding: 28px 32px; width: 620px; max-width: 95vw; max-height: 90vh; overflow-y: auto; }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+  .modal-title { font-size: 17px; font-weight: 600; }
+  .modal-close { width: 30px; height: 30px; border: 1px solid var(--border); background: none; border-radius: var(--radius); cursor: pointer; font-size: 16px; color: var(--text2); display: flex; align-items: center; justify-content: center; }
+  .modal-close:hover { background: var(--danger-light); color: var(--danger); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .form-row.full { grid-template-columns: 1fr; }
+  .form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  textarea.form-input { resize: vertical; min-height: 80px; }
+  select.form-input { cursor: pointer; }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+  .btn-cancel { padding: 9px 18px; border: 1.5px solid var(--border); background: none; border-radius: var(--radius); font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; cursor: pointer; color: var(--text2); transition: all 0.12s; }
+  .btn-cancel:hover { background: var(--bg); }
+  .btn-save { padding: 9px 22px; background: var(--accent); color: white; border: none; border-radius: var(--radius); font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; transition: background 0.15s; }
+  .btn-save:hover { background: #0E2840; }
+
+  /* NOMOR SURAT PREVIEW */
+  .nomor-display { background: var(--accent-light); border: 2px dashed var(--accent); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 18px; }
+  .nomor-label { font-size: 11px; color: var(--accent); font-weight: 500; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .nomor-value { font-family: 'IBM Plex Mono', monospace; font-size: 20px; font-weight: 600; color: var(--accent); letter-spacing: 1px; }
+  .nomor-parts { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .nomor-part { font-size: 10px; background: white; border: 1px solid var(--accent); color: var(--accent); border-radius: 4px; padding: 2px 8px; font-family: 'IBM Plex Mono', monospace; }
+
+  /* KODE SURAT SELECTOR */
+  .kode-section { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+  .kode-section-title { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 12px; }
+  .kode-desc { font-size: 12px; color: var(--text3); margin-top: 6px; font-style: italic; min-height: 18px; }
+
+  .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 500; display: flex; flex-direction: column; gap: 8px; }
+  .toast { background: var(--text); color: white; padding: 12px 18px; border-radius: var(--radius); font-size: 13px; animation: toastIn 0.25s ease; display: flex; align-items: center; gap: 8px; max-width: 320px; }
+  .toast.success { background: var(--success); }
+  .toast.error { background: var(--danger); }
+  .toast.warn { background: var(--warn); }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .detail-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px; }
+  .detail-value { font-size: 14px; color: var(--text); font-weight: 500; }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+  .settings-section { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); padding: 24px; margin-bottom: 20px; }
+  .settings-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .settings-sub { font-size: 12px; color: var(--text3); margin-bottom: 18px; }
+
+  .sync-status { display: flex; align-items: center; gap: 8px; font-size: 12px; color: rgba(255,255,255,0.7); }
+  .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.4); }
+  .sync-dot.connected { background: #4ade80; }
+  .sync-dot.offline { background: #f87171; }
+
+  /* KODE GRID */
+  .kode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .kode-btn { padding: 8px 10px; border: 1.5px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer; font-size: 12px; font-family: 'IBM Plex Sans', sans-serif; color: var(--text2); transition: all 0.12s; text-align: left; }
+  .kode-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+  .kode-btn.selected { border-color: var(--accent); background: var(--accent); color: white; }
+  .kode-btn .kode-code { font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 600; display: block; }
+  .kode-btn .kode-name { font-size: 10px; display: block; margin-top: 2px; opacity: 0.8; }
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div class="setup-overlay" id="setupOverlay">
+  <div class="setup-box">
+    <div class="setup-title">⚙️ Pengaturan Awal SIARKA</div>
+    <div class="setup-sub">Sistem Arsip Surat Politeknik Wahdah Islamiyah. Hubungkan dengan Google Sheets sebagai database gratis, atau gunakan mode offline.</div>
+    <div class="step-list">
+      <div class="step-item"><div class="step-num">1</div><div class="step-text">Buka <a href="https://sheets.google.com" target="_blank">Google Sheets</a> → buat spreadsheet baru → beri nama <strong>"Arsip Surat POL-WIM"</strong></div></div>
+      <div class="step-item"><div class="step-num">2</div><div class="step-text">Tambah header baris 1: <strong>id | nomor_surat | tanggal | jenis_kode | jenis_nama | sub_kode | sub_nama | pengirim | penerima | unit | status | keterangan | dibuat</strong></div></div>
+      <div class="step-item"><div class="step-num">3</div><div class="step-text">Klik <strong>Ekstensi → Apps Script</strong> → paste script → Deploy sebagai Web App → copy URL</div></div>
+      <div class="step-item"><div class="step-num">4</div><div class="step-text">Paste URL di bawah lalu klik Simpan</div></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">URL Google Apps Script</label>
+      <input type="text" class="form-input" id="setupApiUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+    </div>
+    <button class="btn-primary" onclick="saveSetup()">💾 Simpan & Mulai</button>
+    <div class="setup-skip" onclick="skipSetup()">Lewati — gunakan mode offline (data tersimpan lokal)</div>
+    <div style="margin-top:18px; padding:14px; background:var(--bg); border-radius:6px; font-size:12px; color:var(--text2);">
+      💡 <strong>Kode Apps Script:</strong><br><br>
+      <button onclick="copyScript()" style="padding:7px 14px; background:var(--accent); color:white; border:none; border-radius:4px; cursor:pointer; font-size:12px; font-family:inherit;">📋 Salin Kode Apps Script</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">📄 Detail Surat</div>
+      <button class="modal-close" onclick="closeModal('detailModal')">✕</button>
+    </div>
+    <div id="detailContent"></div>
+    <div class="modal-footer"><button class="btn-cancel" onclick="closeModal('detailModal')">Tutup</button></div>
+  </div>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-overlay" id="suratModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">➕ Tambah Surat</div>
+      <button class="modal-close" onclick="closeModal('suratModal')">✕</button>
+    </div>
+
+    <input type="hidden" id="editId" />
+
+    <!-- NOMOR PREVIEW -->
+    <div class="nomor-display">
+      <div class="nomor-label">Nomor Surat Otomatis</div>
+      <div class="nomor-value" id="autoNomor">— / — / POL-WIM / — / —</div>
+      <div class="nomor-parts">
+        <span class="nomor-part" id="partUrut">001</span>
+        <span style="color:var(--accent); font-weight:600;">/</span>
+        <span class="nomor-part" id="partKode">X.00</span>
+        <span style="color:var(--accent); font-weight:600;">/</span>
+        <span class="nomor-part">POL-WIM</span>
+        <span style="color:var(--accent); font-weight:600;">/</span>
+        <span class="nomor-part" id="partBulan">I</span>
+        <span style="color:var(--accent); font-weight:600;">/</span>
+        <span class="nomor-part" id="partTahun">2026</span>
+      </div>
+    </div>
+
+    <!-- KODE JENIS -->
+    <div class="kode-section">
+      <div class="kode-section-title">1. Pilih Jenis Surat (Kode Utama)</div>
+      <div class="kode-grid" id="jenisGrid"></div>
+    </div>
+
+    <!-- KODE SUB JENIS -->
+    <div class="kode-section" id="subSection" style="display:none;">
+      <div class="kode-section-title">2. Pilih Sub Jenis Surat</div>
+      <div id="subGrid" style="display:grid; grid-template-columns: repeat(2,1fr); gap:7px;"></div>
+    </div>
+
+    <div class="form-row">
+      <div>
+        <label class="form-label">Tanggal Surat *</label>
+        <input type="date" class="form-input" id="fTanggal" onchange="updateNomorPreview()" />
+      </div>
+      <div>
+        <label class="form-label">Status</label>
+        <select class="form-input" id="fStatus">
+          <option value="baru">Baru / Belum Diproses</option>
+          <option value="proses">Dalam Proses</option>
+          <option value="selesai">Selesai</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div>
+        <label class="form-label">Pengirim *</label>
+        <input type="text" class="form-input" id="fPengirim" placeholder="Nama / Instansi pengirim" />
+      </div>
+      <div>
+        <label class="form-label">Penerima / Ditujukan *</label>
+        <input type="text" class="form-input" id="fPenerima" placeholder="Nama / Bagian penerima" />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div>
+        <label class="form-label">Unit / Bagian</label>
+        <select class="form-input" id="fUnit">
+          <option value="">-- Pilih Unit --</option>
+          <option>Direktur</option>
+          <option>Wakil Direktur I</option>
+          <option>Wakil Direktur II</option>
+          <option>Wakil Direktur III</option>
+          <option>Akademik</option>
+          <option>Kemahasiswaan</option>
+          <option>Keuangan</option>
+          <option>SDM / Kepegawaian</option>
+          <option>Sarana & Prasarana</option>
+          <option>LPPM</option>
+          <option>SPMI / SPI</option>
+          <option>Tata Usaha</option>
+          <option>Lainnya</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Keterangan Tambahan</label>
+        <input type="text" class="form-input" id="fKeterangan" placeholder="Catatan singkat..." />
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('suratModal')">Batal</button>
+      <button class="btn-save" onclick="saveSurat()">💾 Simpan Surat</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">S</div>
+    <div>
+      <div class="logo-text">SIARKA</div>
+      <div class="logo-sub">Politeknik Wahdah Islamiyah</div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <div class="sync-status">
+      <div class="sync-dot" id="syncDot"></div>
+      <span id="syncLabel">Mode Offline</span>
+    </div>
+    <button class="btn-header" onclick="syncData()">🔄 Sinkronisasi</button>
+    <button class="btn-header" onclick="showPage('settings')">⚙️ Pengaturan</button>
+  </div>
+</header>
+
+<div class="main">
+  <nav class="sidebar">
+    <div class="nav-label">Menu</div>
+    <button class="nav-item active" onclick="showPage('dashboard')"><span class="nav-icon">📊</span><span>Dashboard</span></button>
+    <button class="nav-item" onclick="showPage('semua')"><span class="nav-icon">🗂️</span><span>Semua Surat</span><span class="badge" id="badge-semua">0</span></button>
+    <div class="nav-label" style="margin-top:8px;">Per Kategori</div>
+    <button class="nav-item" onclick="showPage('kat-A')"><span class="nav-icon">📋</span><span>A — SK</span><span class="badge" id="badge-A">0</span></button>
+    <button class="nav-item" onclick="showPage('kat-B')"><span class="nav-icon">📁</span><span>B — Adm. Umum</span><span class="badge" id="badge-B">0</span></button>
+    <button class="nav-item" onclick="showPage('kat-C')"><span class="nav-icon">🎓</span><span>C — Akademik</span><span class="badge" id="badge-C">0</span></button>
+    <button class="nav-item" onclick="showPage('kat-D')"><span class="nav-icon">💰</span><span>D — Keuangan</span><span class="badge" id="badge-D">0</span></button>
+    <button class="nav-item" onclick="showPage('kat-E')"><span class="nav-icon">👥</span><span>E — Kemahasiswaan</span><span class="badge" id="badge-E">0</span></button>
+    <button class="nav-item" onclick="showPage('kat-F')"><span class="nav-icon">🔬</span><span>F — LPPM/SPMI</span><span class="badge" id="badge-F">0</span></button>
+    <div class="nav-label" style="margin-top:8px;">Lainnya</div>
+    <button class="nav-item" onclick="exportCSV()"><span class="nav-icon">⬇️</span><span>Ekspor CSV</span></button>
+    <button class="nav-item" onclick="showPage('settings')"><span class="nav-icon">⚙️</span><span>Pengaturan</span></button>
+  </nav>
+
+  <main class="content">
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-title">Dashboard Arsip Surat</div>
+      <div class="page-sub">Politeknik Wahdah Islamiyah Makassar — Ringkasan arsip surat</div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Total Surat</div><div class="stat-value" id="statTotal">0</div><div class="stat-sub">Semua kategori</div></div>
+        <div class="stat-card masuk"><div class="stat-label">Baru / Belum Diproses</div><div class="stat-value" id="statBaru">0</div><div class="stat-sub">Perlu tindak lanjut</div></div>
+        <div class="stat-card keluar"><div class="stat-label">Dalam Proses</div><div class="stat-value" id="statProses">0</div><div class="stat-sub">Sedang ditangani</div></div>
+        <div class="stat-card pending"><div class="stat-label">Selesai</div><div class="stat-value" id="statSelesai">0</div><div class="stat-sub">Sudah ditindaklanjuti</div></div>
+      </div>
+      <!-- Distribusi per kategori -->
+      <div style="background:var(--surface); border:1.5px solid var(--border); border-radius:var(--radius-lg); padding:20px 24px; margin-bottom:20px;">
+        <div style="font-size:14px; font-weight:600; margin-bottom:16px;">📊 Distribusi per Kategori</div>
+        <div id="katStats" style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;"></div>
+      </div>
+      <div style="background:var(--surface); border:1.5px solid var(--border); border-radius:var(--radius-lg); padding:20px 24px;">
+        <div style="font-size:14px; font-weight:600; margin-bottom:16px;">📬 Surat Terbaru</div>
+        <div class="table-wrap" style="border:none;">
+          <table>
+            <thead><tr><th>Nomor Surat</th><th>Tanggal</th><th>Kategori</th><th>Pengirim</th><th>Status</th></tr></thead>
+            <tbody id="recentTable"><tr><td colspan="5" style="text-align:center;padding:30px;color:var(--text3);">Belum ada data</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEMUA SURAT -->
+    <div class="page" id="page-semua">
+      <div class="page-title">🗂️ Semua Surat</div>
+      <div class="page-sub">Arsip lengkap seluruh surat POL-WIM</div>
+      <div id="table-semua"></div>
+    </div>
+
+    <!-- KATEGORI PAGES -->
+    <div class="page" id="page-kat-A"><div class="page-title">📋 Surat Keputusan (A)</div><div class="page-sub">SK dan surat keputusan</div><div id="table-kat-A"></div></div>
+    <div class="page" id="page-kat-B"><div class="page-title">📁 Adm. Umum / Perlengkapan (B)</div><div class="page-sub">Surat administrasi umum dan perlengkapan</div><div id="table-kat-B"></div></div>
+    <div class="page" id="page-kat-C"><div class="page-title">🎓 Akademik (C)</div><div class="page-sub">Surat bidang akademik</div><div id="table-kat-C"></div></div>
+    <div class="page" id="page-kat-D"><div class="page-title">💰 Keuangan (D)</div><div class="page-sub">Surat bidang keuangan</div><div id="table-kat-D"></div></div>
+    <div class="page" id="page-kat-E"><div class="page-title">👥 Kemahasiswaan (E)</div><div class="page-sub">Surat bidang kemahasiswaan</div><div id="table-kat-E"></div></div>
+    <div class="page" id="page-kat-F"><div class="page-title">🔬 LPPM / SPMI / SPI (F)</div><div class="page-sub">Surat penelitian, pengabdian, dan penjaminan mutu</div><div id="table-kat-F"></div></div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+      <div class="page-title">⚙️ Pengaturan</div>
+      <div class="page-sub">Konfigurasi sistem arsip</div>
+      <div class="settings-section">
+        <div class="settings-title">Koneksi Google Sheets</div>
+        <div class="settings-sub">Hubungkan sistem dengan Google Sheets sebagai database</div>
+        <div class="form-group"><label class="form-label">URL Google Apps Script</label><input type="text" class="form-input" id="cfgApiUrl" placeholder="https://script.google.com/macros/s/.../exec" /></div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn-save" onclick="saveConfig()">Simpan Konfigurasi</button>
+          <button class="btn-cancel" onclick="copyScript()">📋 Salin Kode Apps Script</button>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-title">Data Lokal</div>
+        <div class="settings-sub">Kelola data yang tersimpan di browser</div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn-cancel" onclick="exportCSV()">⬇️ Ekspor ke CSV</button>
+          <button onclick="clearAllData()" style="padding:9px 18px; background:var(--danger-light); color:var(--danger); border:1.5px solid var(--danger); border-radius:var(--radius); cursor:pointer; font-family:inherit; font-size:13px;">🗑️ Hapus Semua Data Lokal</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ===================== KODE SURAT POL-WIM =====================
+const KODE_SURAT = {
+  A: {
+    nama: 'Surat Keputusan',
+    sub: {
+      '01':'SK. Pengangkatan Pegawai','02':'SK. Penetapan Job / Jabatan','03':'SK. Penonaktifan Pegawai',
+      '04':'SK. Pemecatan Pegawai','05':'SK. Skorsing Pegawai','06':'Surat Teguran Pegawai',
+      '07':'Surat Penugasan','08':'Surat Penunjukan','09':'Utusan Belajar',
+      '10':'Pegawai Berprestasi','11':'Penetapan Penambahan Struktur','12':'Usulan Pindah Homebase',
+      '13':'Beasiswa Dosen','14':'Tugas Belajar Pegawai','15':'Bebas Tugas Pegawai',
+      '16':'Tugas Khusus Pegawai','17':'Dll'
+    }
+  },
+  B: {
+    nama: 'Adm. Umum / Perlengkapan',
+    sub: {
+      '01':'Permintaan Kerjasama','02':'Kerjasama Antar Bidang Dalam Institusi','03':'Kerja Sama Instansi Luar',
+      '04':'Penyampaian Informasi Umum','05':'Permohonan Pengadaan Sarpras','06':'Permohonan Izin',
+      '07':'Penyampaian Rapat / Undangan Umum','08':'Permohonan Perbaikan Sarpras','09':'Permohonan Penggunaan Sarpras',
+      '10':'Penyampaian Libur','11':'Penetapan Surat Berharga','12':'Ijazah dan Transkrip',
+      '13':'Sertifikat','14':'Pelatihan Adm. Umum','15':'Penerimaan Mahasiswa Baru',
+      '16':'Penerimaan Pegawai Baru','17':'Dll'
+    }
+  },
+  C: {
+    nama: 'Akademik',
+    sub: {
+      '01':'Penetapan Kalender Akademik','02':'Penetapan Kurikulum','03':'Penyampaian Mengajar',
+      '04':'SK Mengajar Dosen','05':'Penyampaian Jadwal Perkuliahan','06':'Penyampaian Ujian Tengah & Akhir Semester',
+      '07':'Undangan Ujian Seminar / Skripsi','08':'Penetapan Nilai Transkrip','09':'Perbaikan Nilai',
+      '10':'Penyampaian Semester Tahun Ajaran','11':'Penyampaian Semester Pendek','12':'Pelatihan Kegiatan Akademik',
+      '13':'PKL','14':'Kuliah Lapangan','15':'KKN','16':'MBKM','17':'Dll'
+    }
+  },
+  D: {
+    nama: 'Keuangan',
+    sub: {
+      '01':'Permohonan Pencairan Anggaran','02':'Penetapan Anggaran Tahunan','03':'Pembayaran Gaji Tetap Pegawai',
+      '04':'Pembayaran Honor Kepanitiaan','05':'Pembayaran Honor Mengajar','06':'Pembayaran Honor Asisten / Lab',
+      '07':'Laporan Keuangan','08':'Pelatihan Kegiatan Keuangan','09':'Pemindahbukuan',
+      '10':'Pembiayaan Kegiatan Umum','11':'Pembiayaan Kegiatan Akademik','12':'Pembiayaan Kegiatan Kemahasiswaan',
+      '13':'Dll'
+    }
+  },
+  E: {
+    nama: 'Kemahasiswaan',
+    sub: {
+      '01':'Kartu Mahasiswa','02':'Pembinaan Kemahasiswaan Intra Inst.','03':'Kegiatan Kemahasiswaan Ekstra',
+      '04':'Kegiatan Kemahasiswaan Intra','05':'Beasiswa Mahasiswa','06':'Mahasiswa Berprestasi',
+      '07':'Teguran Mahasiswa','08':'Skorsing Mahasiswa','09':'Pemecatan Mahasiswa',
+      '10':'Pindah Mahasiswa','11':'Kerjasama Kemahasiswaan','12':'Permohonan Pembiayaan Kemahasiswaan',
+      '13':'Pembinaan Kemahasiswaan Extra Inst.','14':'Laporan Keuangan Kemahasiswaan',
+      '15':'Izin Kegiatan Kemahasiswaan','16':'Dll'
+    }
+  },
+  F: {
+    nama: 'LPPM / SPMI / SPI',
+    sub: {
+      '01':'Penyampaian Penelitian / Pengabdian Masyarakat','02':'Permohonan Dana Penelitian / Pengabdian',
+      '03':'Pengusulan Penelitian / Pengabdian','04':'Publikasi Penelitian / Pengabdian',
+      '05':'Laporan Penelitian / Pengabdian','06':'Peneliti Terbaik / Pengabdian',
+      '07':'Laporan Keuangan Penelitian / Pengabdian','08':'Penyampaian SPMI / SPI',
+      '09':'Permohonan Anggaran SPMI / SPI','10':'Audit Mutu',
+      '11':'Buku Mutu SPMI','12':'Evaluasi SPMI','13':'Penyampaian PPEPP',
+      '14':'Perbaikan PPEPP','15':'Laporan Keuangan SPMI / SPI','16':'Dll'
+    }
+  }
+};
+
+const BULAN_ROMAWI = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+
+// ===================== STATE =====================
+let suratData = [];
+let config = { apiUrl: '' };
+let editingId = null;
+let selectedJenis = '';
+let selectedSub = '';
+
+// ===================== INIT =====================
+function init() {
+  loadConfig();
+  loadData();
+  buildJenisGrid();
+  renderAllTables();
+  updateStats();
+  document.getElementById('fTanggal').value = new Date().toISOString().split('T')[0];
+  if (!config.apiUrl && !localStorage.getItem('siarka_skip')) {
+    document.getElementById('setupOverlay').style.display = 'flex';
+  }
+  updateSyncStatus();
+}
+
+// ===================== CONFIG =====================
+function loadConfig() {
+  const saved = localStorage.getItem('siarka_config');
+  if (saved) config = { ...config, ...JSON.parse(saved) };
+  if (document.getElementById('cfgApiUrl')) document.getElementById('cfgApiUrl').value = config.apiUrl || '';
+}
+function saveConfig() {
+  config.apiUrl = document.getElementById('cfgApiUrl').value.trim();
+  localStorage.setItem('siarka_config', JSON.stringify(config));
+  updateSyncStatus();
+  toast('Konfigurasi disimpan', 'success');
+}
+function saveSetup() {
+  config.apiUrl = document.getElementById('setupApiUrl').value.trim();
+  localStorage.setItem('siarka_config', JSON.stringify(config));
+  localStorage.removeItem('siarka_skip');
+  document.getElementById('setupOverlay').style.display = 'none';
+  updateSyncStatus();
+  if (config.apiUrl) syncData();
+  toast('Pengaturan berhasil disimpan!', 'success');
+}
+function skipSetup() {
+  localStorage.setItem('siarka_skip', '1');
+  document.getElementById('setupOverlay').style.display = 'none';
+  toast('Mode offline aktif', 'warn');
+}
+function updateSyncStatus() {
+  const dot = document.getElementById('syncDot');
+  const label = document.getElementById('syncLabel');
+  if (config.apiUrl) { dot.className = 'sync-dot connected'; label.textContent = 'Terhubung ke Sheets'; }
+  else { dot.className = 'sync-dot offline'; label.textContent = 'Mode Offline'; }
+}
+
+// ===================== KODE GRID =====================
+function buildJenisGrid() {
+  const grid = document.getElementById('jenisGrid');
+  grid.innerHTML = Object.entries(KODE_SURAT).map(([k, v]) =>
+    `<button class="kode-btn" id="jenis-btn-${k}" onclick="selectJenis('${k}')">
+      <span class="kode-code">${k}</span>
+      <span class="kode-name">${v.nama}</span>
+    </button>`
+  ).join('');
+}
+
+function selectJenis(kode) {
+  selectedJenis = kode;
+  selectedSub = '';
+  document.querySelectorAll('.kode-btn[id^="jenis-btn"]').forEach(b => b.classList.remove('selected'));
+  document.getElementById('jenis-btn-' + kode).classList.add('selected');
+  buildSubGrid(kode);
+  document.getElementById('subSection').style.display = 'block';
+  updateNomorPreview();
+}
+
+function buildSubGrid(jenisKode) {
+  const subs = KODE_SURAT[jenisKode].sub;
+  const grid = document.getElementById('subGrid');
+  grid.innerHTML = Object.entries(subs).map(([k, v]) =>
+    `<button class="kode-btn" id="sub-btn-${k}" onclick="selectSub('${k}', '${v.replace(/'/g,"\\'")}')">
+      <span class="kode-code">${jenisKode}.${k}</span>
+      <span class="kode-name">${v}</span>
+    </button>`
+  ).join('');
+}
+
+function selectSub(kode, nama) {
+  selectedSub = kode;
+  document.querySelectorAll('.kode-btn[id^="sub-btn"]').forEach(b => b.classList.remove('selected'));
+  document.getElementById('sub-btn-' + kode).classList.add('selected');
+  updateNomorPreview();
+}
+
+function updateNomorPreview() {
+  const tgl = document.getElementById('fTanggal').value;
+  const tahun = tgl ? tgl.split('-')[0] : new Date().getFullYear();
+  const bulanIdx = tgl ? parseInt(tgl.split('-')[1]) - 1 : new Date().getMonth();
+  const bulanRom = BULAN_ROMAWI[bulanIdx] || 'I';
+  const jenisKode = selectedJenis || '?';
+  const subKode = selectedSub || '?';
+  const kodeGabung = jenisKode !== '?' ? jenisKode + '.' + subKode : '?';
+
+  // hitung nomor urut
+  const existing = suratData.filter(s => s.jenis_kode === selectedJenis && s.sub_kode === selectedSub);
+  const urut = editingId ? (suratData.find(s=>s.id===editingId)||{}).urut || (existing.length) : (existing.length + 1);
+  const urutStr = String(urut).padStart(3, '0');
+
+  const nomor = `${urutStr}/${kodeGabung}/POL-WIM/${bulanRom}/${tahun}`;
+  document.getElementById('autoNomor').textContent = nomor;
+  document.getElementById('partUrut').textContent = urutStr;
+  document.getElementById('partKode').textContent = kodeGabung;
+  document.getElementById('partBulan').textContent = bulanRom;
+  document.getElementById('partTahun').textContent = tahun;
+}
+
+// ===================== DATA =====================
+function loadData() {
+  const saved = localStorage.getItem('siarka_data');
+  if (saved) suratData = JSON.parse(saved);
+}
+function saveData() { localStorage.setItem('siarka_data', JSON.stringify(suratData)); }
+function generateId() { return Date.now().toString(36) + Math.random().toString(36).substr(2, 5); }
+
+// ===================== CRUD =====================
+function openAdd(jenisPre) {
+  editingId = null;
+  selectedJenis = jenisPre || '';
+  selectedSub = '';
+  document.getElementById('editId').value = '';
+  document.getElementById('modalTitle').textContent = '➕ Tambah Surat';
+  document.getElementById('fPengirim').value = '';
+  document.getElementById('fPenerima').value = '';
+  document.getElementById('fUnit').value = '';
+  document.getElementById('fStatus').value = 'baru';
+  document.getElementById('fKeterangan').value = '';
+  document.getElementById('fTanggal').value = new Date().toISOString().split('T')[0];
+  document.getElementById('subSection').style.display = 'none';
+  // reset grid
+  document.querySelectorAll('.kode-btn').forEach(b => b.classList.remove('selected'));
+  if (jenisPre) {
+    selectJenis(jenisPre);
+  }
+  updateNomorPreview();
+  document.getElementById('suratModal').classList.add('open');
+}
+
+function openEdit(id) {
+  const s = suratData.find(x => x.id === id);
+  if (!s) return;
+  editingId = id;
+  selectedJenis = s.jenis_kode;
+  selectedSub = s.sub_kode;
+  document.getElementById('editId').value = id;
+  document.getElementById('modalTitle').textContent = '✏️ Edit Surat';
+  document.getElementById('fTanggal').value = s.tanggal;
+  document.getElementById('fPengirim').value = s.pengirim;
+  document.getElementById('fPenerima').value = s.penerima;
+  document.getElementById('fUnit').value = s.unit || '';
+  document.getElementById('fStatus').value = s.status;
+  document.getElementById('fKeterangan').value = s.keterangan || '';
+  document.querySelectorAll('.kode-btn').forEach(b => b.classList.remove('selected'));
+  if (document.getElementById('jenis-btn-' + s.jenis_kode)) {
+    document.getElementById('jenis-btn-' + s.jenis_kode).classList.add('selected');
+  }
+  buildSubGrid(s.jenis_kode);
+  document.getElementById('subSection').style.display = 'block';
+  if (document.getElementById('sub-btn-' + s.sub_kode)) {
+    document.getElementById('sub-btn-' + s.sub_kode).classList.add('selected');
+  }
+  document.getElementById('autoNomor').textContent = s.nomor_surat;
+  document.getElementById('partUrut').textContent = s.nomor_surat.split('/')[0];
+  document.getElementById('partKode').textContent = s.jenis_kode + '.' + s.sub_kode;
+  document.getElementById('suratModal').classList.add('open');
+}
+
+function saveSurat() {
+  if (!selectedJenis) { toast('Pilih jenis surat terlebih dahulu', 'error'); return; }
+  if (!selectedSub) { toast('Pilih sub jenis surat terlebih dahulu', 'error'); return; }
+  const tanggal = document.getElementById('fTanggal').value;
+  const pengirim = document.getElementById('fPengirim').value.trim();
+  const penerima = document.getElementById('fPenerima').value.trim();
+  if (!tanggal || !pengirim || !penerima) { toast('Harap isi tanggal, pengirim, dan penerima', 'error'); return; }
+
+  const id = editingId || generateId();
+  const jNama = KODE_SURAT[selectedJenis].nama;
+  const sNama = KODE_SURAT[selectedJenis].sub[selectedSub];
+  const tgl = tanggal;
+  const bulanRom = BULAN_ROMAWI[parseInt(tgl.split('-')[1]) - 1];
+  const tahun = tgl.split('-')[0];
+
+  // urut: hitung ulang hanya untuk surat baru dengan jenis+sub sama
+  let urut;
+  if (editingId) {
+    urut = (suratData.find(s=>s.id===id)||{}).urut || 1;
+  } else {
+    urut = suratData.filter(s => s.jenis_kode === selectedJenis && s.sub_kode === selectedSub).length + 1;
+  }
+  const urutStr = String(urut).padStart(3, '0');
+  const nomor = `${urutStr}/${selectedJenis}.${selectedSub}/POL-WIM/${bulanRom}/${tahun}`;
+
+  const surat = {
+    id, nomor_surat: nomor, urut, tanggal,
+    jenis_kode: selectedJenis, jenis_nama: jNama,
+    sub_kode: selectedSub, sub_nama: sNama,
+    pengirim, penerima,
+    unit: document.getElementById('fUnit').value,
+    status: document.getElementById('fStatus').value,
+    keterangan: document.getElementById('fKeterangan').value.trim(),
+    dibuat: editingId ? (suratData.find(x=>x.id===id)||{}).dibuat : new Date().toISOString()
+  };
+
+  if (editingId) {
+    suratData[suratData.findIndex(x => x.id === editingId)] = surat;
+    toast('Surat berhasil diperbarui', 'success');
+  } else {
+    suratData.unshift(surat);
+    toast('Surat tersimpan: ' + nomor, 'success');
+  }
+  saveData();
+  if (config.apiUrl) pushToSheets(surat, !!editingId);
+  closeModal('suratModal');
+  renderAllTables();
+  updateStats();
+}
+
+function deleteSurat(id) {
+  const s = suratData.find(x => x.id === id);
+  if (!confirm('Hapus surat ' + (s ? s.nomor_surat : '') + '?')) return;
+  suratData = suratData.filter(x => x.id !== id);
+  saveData();
+  renderAllTables();
+  updateStats();
+  toast('Surat dihapus', 'warn');
+}
+
+function viewDetail(id) {
+  const s = suratData.find(x => x.id === id);
+  if (!s) return;
+  const statusLabel = {'baru':'Baru / Belum Diproses','proses':'Dalam Proses','selesai':'Selesai'}[s.status] || s.status;
+  document.getElementById('detailContent').innerHTML = `
+    <div style="background:var(--accent-light); border:2px dashed var(--accent); border-radius:var(--radius); padding:14px 18px; margin-bottom:18px;">
+      <div style="font-size:11px; color:var(--accent); font-weight:500; text-transform:uppercase; letter-spacing:0.8px; margin-bottom:6px;">Nomor Surat</div>
+      <div style="font-family:'IBM Plex Mono',monospace; font-size:20px; font-weight:600; color:var(--accent);">${s.nomor_surat}</div>
+    </div>
+    <div class="detail-grid" style="margin-bottom:14px;">
+      <div><div class="detail-label">Tanggal</div><div class="detail-value">${formatDate(s.tanggal)}</div></div>
+      <div><div class="detail-label">Status</div><div class="detail-value">${statusLabel}</div></div>
+      <div><div class="detail-label">Jenis (Kode)</div><div class="detail-value">${s.jenis_kode} — ${s.jenis_nama}</div></div>
+      <div><div class="detail-label">Sub Jenis</div><div class="detail-value">${s.jenis_kode}.${s.sub_kode} — ${s.sub_nama}</div></div>
+    </div>
+    <hr class="divider">
+    <div class="detail-grid">
+      <div><div class="detail-label">Pengirim</div><div class="detail-value">${s.pengirim}</div></div>
+      <div><div class="detail-label">Penerima</div><div class="detail-value">${s.penerima}</div></div>
+      <div><div class="detail-label">Unit / Bagian</div><div class="detail-value">${s.unit || '—'}</div></div>
+      <div><div class="detail-label">Tanggal Input</div><div class="detail-value" style="font-size:12px;">${s.dibuat ? new Date(s.dibuat).toLocaleString('id-ID') : '—'}</div></div>
+    </div>
+    ${s.keterangan ? `<hr class="divider"><div><div class="detail-label">Keterangan</div><div class="detail-value" style="font-weight:400;">${s.keterangan}</div></div>` : ''}
+  `;
+  document.getElementById('detailModal').classList.add('open');
+}
+
+// ===================== RENDER =====================
+function renderTable(containerId, filterFn) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const jenisKode = containerId.includes('kat-') ? containerId.replace('table-kat-','') : null;
+  const searchId = 'search_' + containerId;
+  const filterStatusId = 'fstatus_' + containerId;
+
+  container.innerHTML = `
+    <div class="table-toolbar">
+      <div class="search-box">
+        <span style="color:var(--text3);">🔍</span>
+        <input type="text" id="${searchId}" placeholder="Cari nomor, sub jenis, pengirim..." oninput="renderTableBody('${containerId}')" />
+      </div>
+      <select class="filter-select" id="${filterStatusId}" onchange="renderTableBody('${containerId}')">
+        <option value="">Semua Status</option>
+        <option value="baru">Baru</option>
+        <option value="proses">Dalam Proses</option>
+        <option value="selesai">Selesai</option>
+      </select>
+      <button class="btn-add" onclick="openAdd('${jenisKode||''}')">+ Tambah Surat</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Nomor Surat</th>
+          <th>Tanggal</th>
+          <th>Jenis</th>
+          <th>Sub Jenis</th>
+          <th>Pengirim</th>
+          <th>Penerima</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr></thead>
+        <tbody id="tbody_${containerId}"></tbody>
+      </table>
+    </div>`;
+  renderTableBody(containerId, filterFn);
+}
+
+function renderTableBody(containerId, filterFn) {
+  const search = (document.getElementById('search_' + containerId)||{value:''}).value.toLowerCase();
+  const filterStatus = (document.getElementById('fstatus_' + containerId)||{value:''}).value;
+  const jenisKode = containerId.includes('kat-') ? containerId.replace('table-kat-','') : null;
+
+  let data = suratData;
+  if (jenisKode) data = data.filter(s => s.jenis_kode === jenisKode);
+  if (filterStatus) data = data.filter(s => s.status === filterStatus);
+  if (search) data = data.filter(s =>
+    (s.nomor_surat||'').toLowerCase().includes(search) ||
+    (s.sub_nama||'').toLowerCase().includes(search) ||
+    (s.jenis_nama||'').toLowerCase().includes(search) ||
+    (s.pengirim||'').toLowerCase().includes(search) ||
+    (s.penerima||'').toLowerCase().includes(search)
+  );
+
+  const tbody = document.getElementById('tbody_' + containerId);
+  if (!tbody) return;
+  if (!data.length) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:50px 20px;color:var(--text3);">
+      <div style="font-size:32px;margin-bottom:10px;">📭</div>
+      <div style="font-weight:500;color:var(--text2);margin-bottom:4px;">Tidak ada data surat</div>
+      <div style="font-size:12px;">Tambahkan surat baru dengan tombol di atas</div>
+    </td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.map(s => {
+    const skls = {'baru':'badge-status-baru','proses':'badge-status-proses','selesai':'badge-status-selesai'}[s.status]||'';
+    const slbl = {'baru':'Baru','proses':'Proses','selesai':'Selesai'}[s.status]||s.status;
+    return `<tr>
+      <td><span class="mono" style="font-size:11px;">${s.nomor_surat}</span></td>
+      <td style="white-space:nowrap;font-size:12px;">${formatDate(s.tanggal)}</td>
+      <td><span class="badge-type badge-masuk" style="font-size:10px;">${s.jenis_kode} — ${s.jenis_nama}</span></td>
+      <td style="font-size:12px; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${s.sub_nama}">${s.jenis_kode}.${s.sub_kode} ${s.sub_nama}</td>
+      <td style="font-size:12px;">${s.pengirim}</td>
+      <td style="font-size:12px;">${s.penerima}</td>
+      <td><span class="badge-type ${skls}">${slbl}</span></td>
+      <td><div class="row-actions">
+        <button class="btn-icon" title="Detail" onclick="viewDetail('${s.id}')">👁</button>
+        <button class="btn-icon edit" title="Edit" onclick="openEdit('${s.id}')">✏️</button>
+        <button class="btn-icon" title="Hapus" onclick="deleteSurat('${s.id}')">🗑</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderAllTables() {
+  renderTable('table-semua', null);
+  ['A','B','C','D','E','F'].forEach(k => renderTable('table-kat-'+k, null));
+  renderRecent();
+}
+
+function renderRecent() {
+  const tbody = document.getElementById('recentTable');
+  if (!tbody) return;
+  const data = suratData.slice(0,6);
+  if (!data.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:30px;color:var(--text3);">Belum ada data</td></tr>'; return; }
+  tbody.innerHTML = data.map(s => {
+    const skls = {'baru':'badge-status-baru','proses':'badge-status-proses','selesai':'badge-status-selesai'}[s.status]||'';
+    const slbl = {'baru':'Baru','proses':'Proses','selesai':'Selesai'}[s.status]||s.status;
+    return `<tr>
+      <td><span class="mono" style="font-size:11px;">${s.nomor_surat}</span></td>
+      <td style="font-size:12px;">${formatDate(s.tanggal)}</td>
+      <td style="font-size:12px;">${s.jenis_kode} — ${s.jenis_nama}</td>
+      <td style="font-size:12px;">${s.pengirim}</td>
+      <td><span class="badge-type ${skls}" style="font-size:10px;">${slbl}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function updateStats() {
+  document.getElementById('statTotal').textContent = suratData.length;
+  document.getElementById('statBaru').textContent = suratData.filter(s=>s.status==='baru').length;
+  document.getElementById('statProses').textContent = suratData.filter(s=>s.status==='proses').length;
+  document.getElementById('statSelesai').textContent = suratData.filter(s=>s.status==='selesai').length;
+  document.getElementById('badge-semua').textContent = suratData.length;
+
+  const katStats = document.getElementById('katStats');
+  if (katStats) {
+    katStats.innerHTML = Object.entries(KODE_SURAT).map(([k,v]) => {
+      const count = suratData.filter(s=>s.jenis_kode===k).length;
+      document.getElementById('badge-'+k).textContent = count;
+      return `<div style="background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px;">
+        <div style="font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:4px;">${k} — ${v.nama}</div>
+        <div style="font-size:22px; font-weight:600; font-family:'IBM Plex Mono',monospace; color:var(--accent);">${count}</div>
+      </div>`;
+    }).join('');
+  }
+}
+
+// ===================== NAVIGATION =====================
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick') && n.getAttribute('onclick').includes("'"+id+"'")) n.classList.add('active');
+  });
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ===================== GOOGLE SHEETS =====================
+async function syncData() {
+  if (!config.apiUrl) { toast('URL Apps Script belum diatur di Pengaturan', 'warn'); return; }
+  toast('Menyinkronkan...','');
+  try {
+    const res = await fetch(config.apiUrl + '?action=getAll');
+    const json = await res.json();
+    if (json.data) {
+      const localIds = new Set(suratData.map(s => s.id));
+      json.data.forEach(row => { if (!localIds.has(row.id)) suratData.push(row); });
+      saveData(); renderAllTables(); updateStats();
+      toast('Sinkronisasi berhasil! ' + json.data.length + ' data', 'success');
+    }
+  } catch(e) { toast('Gagal sinkronisasi: ' + e.message, 'error'); }
+}
+async function pushToSheets(surat, isEdit) {
+  if (!config.apiUrl) return;
+  try { await fetch(config.apiUrl, { method: 'POST', body: JSON.stringify({ action: isEdit ? 'update' : 'add', data: surat }) }); }
+  catch(e) { console.warn('Push failed', e); }
+}
+
+// ===================== EXPORT =====================
+function exportCSV() {
+  if (!suratData.length) { toast('Tidak ada data untuk diekspor', 'warn'); return; }
+  const header = ['ID','Nomor Surat','Tanggal','Kode Jenis','Nama Jenis','Kode Sub','Nama Sub','Pengirim','Penerima','Unit','Status','Keterangan','Dibuat'];
+  const rows = suratData.map(s => [
+    s.id, s.nomor_surat, s.tanggal, s.jenis_kode, '"'+s.jenis_nama+'"',
+    s.sub_kode, '"'+(s.sub_nama||'')+'"', '"'+s.pengirim+'"', '"'+s.penerima+'"',
+    s.unit||'', s.status, '"'+(s.keterangan||'')+'"', s.dibuat||''
+  ]);
+  const csv = [header, ...rows].map(r => r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8;'}));
+  a.download = 'arsip_surat_polwim_' + new Date().toISOString().split('T')[0] + '.csv';
+  a.click();
+  toast('File CSV berhasil diunduh', 'success');
+}
+
+function clearAllData() {
+  if (!confirm('Hapus semua data lokal? Tindakan ini tidak bisa dibatalkan.')) return;
+  suratData = []; saveData(); renderAllTables(); updateStats();
+  toast('Data lokal dihapus', 'warn');
+}
+
+// ===================== APPS SCRIPT =====================
+function copyScript() {
+  const script = `// SIARKA - Google Apps Script untuk POL-WIM
+// Paste di: Google Sheets > Ekstensi > Apps Script
+
+function doGet(e) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  const action = e.parameter.action;
+  if (action === 'getAll') {
+    const data = sheet.getDataRange().getValues();
+    const headers = data[0];
+    const rows = data.slice(1).filter(r => r[0]).map(row => {
+      const obj = {};
+      headers.forEach((h, i) => obj[h] = row[i]);
+      return obj;
+    });
+    return ContentService.createTextOutput(JSON.stringify({ data: rows }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  return ContentService.createTextOutput(JSON.stringify({ status: 'ok' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  const payload = JSON.parse(e.postData.contents);
+  if (payload.action === 'add') {
+    const d = payload.data;
+    sheet.appendRow([d.id, d.nomor_surat, d.tanggal, d.jenis_kode, d.jenis_nama,
+      d.sub_kode, d.sub_nama, d.pengirim, d.penerima, d.unit,
+      d.status, d.keterangan, d.dibuat]);
+  }
+  if (payload.action === 'update') {
+    const d = payload.data;
+    const data = sheet.getDataRange().getValues();
+    for (let i = 1; i < data.length; i++) {
+      if (data[i][0] === d.id) {
+        sheet.getRange(i+1,1,1,13).setValues([[d.id, d.nomor_surat, d.tanggal,
+          d.jenis_kode, d.jenis_nama, d.sub_kode, d.sub_nama,
+          d.pengirim, d.penerima, d.unit, d.status, d.keterangan, d.dibuat]]);
+        break;
+      }
+    }
+  }
+  return ContentService.createTextOutput(JSON.stringify({ status: 'ok' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+  navigator.clipboard.writeText(script).then(() => toast('Kode Apps Script disalin!', 'success'))
+    .catch(() => { prompt('Salin kode ini:', script); });
+}
+
+// ===================== UTILS =====================
+function formatDate(d) {
+  if (!d) return '—';
+  return new Date(d + 'T00:00:00').toLocaleDateString('id-ID', {day:'2-digit', month:'short', year:'numeric'});
+}
+function toast(msg, type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast ' + (type||'');
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+init();
+</script>
+</body>
+</html>
